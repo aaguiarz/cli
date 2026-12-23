@@ -57,6 +57,11 @@ var modelTestCmd = &cobra.Command{
 			return fmt.Errorf("failed to get verbose flag: %w", err)
 		}
 
+		omitTuples, err := cmd.Flags().GetBool("omit-tuples")
+		if err != nil {
+			return fmt.Errorf("failed to get omit-tuples flag: %w", err)
+		}
+
 		suppressSummary, err := cmd.Flags().GetBool("suppress-summary")
 		if err != nil {
 			return fmt.Errorf("failed to get suppress-summary flag: %w", err)
@@ -155,6 +160,10 @@ var modelTestCmd = &cobra.Command{
 		}
 
 		if verbose {
+			if omitTuples {
+				aggregateResults.OmitTuples()
+			}
+
 			err = output.Display(aggregateResults.Results)
 			if err != nil {
 				return fmt.Errorf("error displaying test results due to %w", err)
@@ -227,6 +236,7 @@ func init() {
 	modelTestCmd.Flags().String("model-id", "", "Model ID")
 	modelTestCmd.Flags().String("tests", "", "Path or glob of YAML test files")
 	modelTestCmd.Flags().Bool("verbose", false, "Print verbose JSON output")
+	modelTestCmd.Flags().Bool("omit-tuples", false, "Leave the tuples of each request out of the verbose JSON output")
 	modelTestCmd.Flags().Bool("suppress-summary", false, "Suppress the plain text summary output")
 	modelTestCmd.Flags().Int("max-types-per-authorization-model", 100, //nolint:mnd
 		"Max allowed number of type definitions per authorization model")

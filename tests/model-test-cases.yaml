@@ -26,6 +26,14 @@ tests:
     command: fga model test --tests tests/fixtures/traversal/traversal-store.fga.yaml
     exit-code: 1
     stderr: is not accessible within
+  004d - it leaves the tuples out of the verbose output:
+    command: fga model test --tests tests/fixtures/basic-store.fga.yaml --verbose --omit-tuples
+    exit-code: 0
+    stdout:
+      contains:
+        - '"check_results"'
+      not-contains:
+        - contextual_tuples
   005 - it fails when model exceeds max-types-per-authorization-model:
     command: fga model test --tests tests/fixtures/many-types.fga.yaml --max-types-per-authorization-model 5
     exit-code: 1

@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -12,12 +13,35 @@ import (
 
 const NoValueString = "N/A"
 
+// errorMessage returns the text of an error for the JSON output, or nil without one. Most errors have no
+// exported fields, so encoding/json would write them as "{}" and their message would be lost.
+func errorMessage(err error) *string {
+	if err == nil {
+		return nil
+	}
+
+	message := err.Error()
+
+	return &message
+}
+
 type ModelTestCheckSingleResult struct {
 	Request    client.ClientCheckRequest `json:"request"`
 	Expected   bool                      `json:"expected"`
 	Got        *bool                     `json:"got"`
 	Error      error                     `json:"error"`
 	TestResult bool                      `json:"test_result"`
+}
+
+// MarshalJSON writes the error as its message.
+func (result ModelTestCheckSingleResult) MarshalJSON() ([]byte, error) {
+	type plain ModelTestCheckSingleResult
+
+	return json.Marshal(struct { //nolint:wrapcheck
+		plain
+
+		Error *string `json:"error"`
+	}{plain(result), errorMessage(result.Error)})
 }
 
 func (result ModelTestCheckSingleResult) IsPassing() bool {
@@ -32,6 +56,17 @@ type ModelTestListObjectsSingleResult struct {
 	TestResult bool                            `json:"test_result"`
 }
 
+// MarshalJSON writes the error as its message.
+func (result ModelTestListObjectsSingleResult) MarshalJSON() ([]byte, error) {
+	type plain ModelTestListObjectsSingleResult
+
+	return json.Marshal(struct { //nolint:wrapcheck
+		plain
+
+		Error *string `json:"error"`
+	}{plain(result), errorMessage(result.Error)})
+}
+
 func (result ModelTestListObjectsSingleResult) IsPassing() bool {
 	return result.Error == nil && result.Got != nil && comparison.CheckStringArraysEqual(result.Got, result.Expected)
 }
@@ -42,6 +77,17 @@ type ModelTestListUsersSingleResult struct {
 	Got        ModelTestListUsersAssertion   `json:"got"`
 	Error      error                         `json:"error"`
 	TestResult bool                          `json:"test_result"`
+}
+
+// MarshalJSON writes the error as its message.
+func (result ModelTestListUsersSingleResult) MarshalJSON() ([]byte, error) {
+	type plain ModelTestListUsersSingleResult
+
+	return json.Marshal(struct { //nolint:wrapcheck
+		plain
+
+		Error *string `json:"error"`
+	}{plain(result), errorMessage(result.Error)})
 }
 
 func (result ModelTestListUsersSingleResult) IsPassing() bool {
@@ -282,6 +328,24 @@ func buildTestResultOutput(result TestResult, totalCheckCount int, failedCheckCo
 
 type TestResults struct {
 	Results []TestResult `json:"results"`
+}
+
+// OmitTuples removes the tuples from the requests of the results. Every request has all the tuples of its test,
+// so they can make up most of the output.
+func (test TestResults) OmitTuples() {
+	for _, testResult := range test.Results {
+		for index := range testResult.CheckResults {
+			testResult.CheckResults[index].Request.ContextualTuples = nil
+		}
+
+		for index := range testResult.ListObjectsResults {
+			testResult.ListObjectsResults[index].Request.ContextualTuples = nil
+		}
+
+		for index := range testResult.ListUsersResults {
+			testResult.ListUsersResults[index].Request.ContextualTuples = nil
+		}
+	}
 }
 
 // IsPassing - indicates whether a Test Suite has succeeded completely or has any failing tests.

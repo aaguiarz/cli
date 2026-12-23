@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	openfga "github.com/openfga/go-sdk"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -197,6 +198,19 @@ func TestStoreDataValidate(t *testing.T) {
 		User: "user:1", Assertions: map[string]bool{"read": true},
 	}}}}}
 	require.Error(t, invalidNone.Validate())
+
+	listUsers := func(object string, filter ...openfga.UserTypeFilter) *StoreData {
+		return &StoreData{Tests: []ModelTest{{Name: "t1", ListUsers: []ModelTestListUsers{{
+			Object: object, UserFilter: filter,
+		}}}}}
+	}
+	require.NoError(t, listUsers("doc:1", openfga.UserTypeFilter{Type: "user"}).Validate())
+	require.ErrorContains(t, listUsers("doc:1").Validate(), ErrUserFilterRequired.Error())
+	require.ErrorContains(
+		t,
+		listUsers("doc", openfga.UserTypeFilter{Type: "user"}).Validate(),
+		ErrListUsersObjectInvalid.Error(),
+	)
 }
 
 func TestModelTestCheckStructTagsOmitEmpty(t *testing.T) {
