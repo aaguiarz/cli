@@ -260,7 +260,7 @@ func (storeData *StoreData) Validate() error {
 		}
 
 		for index, listUsers := range test.ListUsers {
-			if !strings.Contains(listUsers.Object, ":") {
+			if objectType, objectID, _ := strings.Cut(listUsers.Object, ":"); objectType == "" || objectID == "" {
 				err := fmt.Errorf("test %s list_users %d: %w", test.Name, index, ErrListUsersObjectInvalid)
 				errs = errors.Join(errs, err)
 			}

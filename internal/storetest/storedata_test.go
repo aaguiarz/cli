@@ -206,11 +206,15 @@ func TestStoreDataValidate(t *testing.T) {
 	}
 	require.NoError(t, listUsers("doc:1", openfga.UserTypeFilter{Type: "user"}).Validate())
 	require.ErrorContains(t, listUsers("doc:1").Validate(), ErrUserFilterRequired.Error())
-	require.ErrorContains(
-		t,
-		listUsers("doc", openfga.UserTypeFilter{Type: "user"}).Validate(),
-		ErrListUsersObjectInvalid.Error(),
-	)
+
+	for _, object := range []string{"", "doc", "doc:", ":1", ":"} {
+		require.ErrorContains(
+			t,
+			listUsers(object, openfga.UserTypeFilter{Type: "user"}).Validate(),
+			ErrListUsersObjectInvalid.Error(),
+			object,
+		)
+	}
 }
 
 func TestModelTestCheckStructTagsOmitEmpty(t *testing.T) {
